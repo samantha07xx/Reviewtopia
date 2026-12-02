@@ -1,0 +1,493 @@
+<title>Study Hub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a shelf of subject tiles on the home view; each subject opens a setup page with three upload trays, a requirements box and the build step */
+:root{
+  --bg:#f5f7f9; --surface:#ffffff; --fg:#17202a; --muted:#5b6876; --line:#dfe4ea;
+  --accent:#1f5fa8; --accent-soft:#e3edf8; --on-accent:#ffffff;
+  --ok:#1e7a4f; --ok-soft:#e1f2e8; --warn:#9a6200; --warn-soft:#fbefd9; --bad:#b3261e; --bad-soft:#fbe4e2;
+  --t0:#1f5fa8; --t1:#1e7a4f; --t2:#8a3fa0; --t3:#b4541a; --t4:#0f7c86; --t5:#a8325e;
+  --font-display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --font-body:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1419; --surface:#161d25; --fg:#e4e9ef; --muted:#97a3b0; --line:#28323d;
+  --accent:#7fb0ea; --accent-soft:#1b2c41; --on-accent:#0f1419;
+  --ok:#6cc79a; --ok-soft:#163327; --warn:#e6b155; --warn-soft:#3a2c12; --bad:#f08a80; --bad-soft:#3d1c1a;
+  --t0:#7fb0ea; --t1:#6cc79a; --t2:#c99be0; --t3:#ee9e67; --t4:#5fc6cf; --t5:#ea8db0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1419; --surface:#161d25; --fg:#e4e9ef; --muted:#97a3b0; --line:#28323d;
+  --accent:#7fb0ea; --accent-soft:#1b2c41; --on-accent:#0f1419;
+  --ok:#6cc79a; --ok-soft:#163327; --warn:#e6b155; --warn-soft:#3a2c12; --bad:#f08a80; --bad-soft:#3d1c1a;
+  --t0:#7fb0ea; --t1:#6cc79a; --t2:#c99be0; --t3:#ee9e67; --t4:#5fc6cf; --t5:#ea8db0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 72px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:2rem;letter-spacing:-.01em}
+h2{font-size:1.25rem}
+h3{font-size:1.02rem}
+p{margin:0}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.lede{color:var(--muted);max-width:66ch}
+.label{font:600 .72rem var(--font-body);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+button,.btn{font:500 .9rem var(--font-body);border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--fg);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.primary,.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button.link{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+.notice{border-radius:8px;padding:10px 12px;font-size:.9rem}
+.notice.warn{background:var(--warn-soft);color:var(--warn)}
+.notice.bad{background:var(--bad-soft);color:var(--bad)}
+
+/* home */
+header.home{display:flex;flex-direction:column;gap:10px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);text-decoration:none;cursor:pointer;text-align:left;font:inherit;min-width:0}
+.tile:hover{border-color:var(--hue,var(--accent))}
+.mono-mark{min-width:56px;height:56px;padding:0 10px;white-space:nowrap;border-radius:12px;display:grid;place-items:center;font:700 1.05rem var(--font-display);color:var(--hue);background:color-mix(in srgb,var(--hue) 14%,var(--surface));border:1.5px solid color-mix(in srgb,var(--hue) 45%,transparent);letter-spacing:-.02em}
+.tile .name{font:600 1.05rem var(--font-display);overflow-wrap:anywhere}
+.tile .meta{font-size:.82rem;color:var(--muted)}
+.tile.add{border-style:dashed;align-items:flex-start;justify-content:center;color:var(--muted)}
+.tile.add .mono-mark{--hue:var(--muted);font-size:1.6rem;font-weight:500}
+.status{font:600 .7rem var(--font-body);text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:999px;align-self:flex-start}
+.status.ready{background:var(--ok-soft);color:var(--ok)}
+.status.wait{background:var(--warn-soft);color:var(--warn)}
+.status.draft{background:var(--accent-soft);color:var(--accent)}
+.addform{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.addform .row{display:flex;flex-wrap:wrap;gap:10px}
+.addform .row>*{flex:1 1 180px;min-width:0}
+.steps{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px 28px;font-size:.9rem}
+@media (max-width:700px){.steps{grid-template-columns:1fr}}
+.who{display:flex;flex-direction:column;gap:6px;min-width:0}
+.who ol{margin:0;padding-left:1.6em;display:flex;flex-direction:column;gap:6px}
+.who li::marker{font:500 .85rem var(--font-mono);color:var(--accent)}
+.who b{font-weight:600}
+.nameedit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%}
+@media (max-width:600px){.nameedit{grid-template-columns:1fr}}
+.nameedit input#subjName{font:600 1.2rem var(--font-display)}
+
+/* subject page */
+.crumbs{display:flex;gap:8px;align-items:center;font-size:.9rem}
+.subjhead{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.subjhead .titles{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.banner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.banner.ready{border-color:var(--ok);background:var(--ok-soft)}
+.banner.wait{border-color:var(--warn);background:var(--warn-soft)}
+.banner p{min-width:0;flex:1 1 300px}
+.trays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.trays{grid-template-columns:1fr}}
+.tray{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.tray .head{display:flex;gap:8px;align-items:baseline}
+.tray .num{font:500 .85rem var(--font-mono);color:var(--accent)}
+.tray .opt{font-size:.78rem;color:var(--muted);margin-left:auto}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:18px 12px;text-align:center;color:var(--muted);font-size:.88rem;display:flex;flex-direction:column;gap:8px;align-items:center}
+.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.files li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:.86rem;padding:6px 8px;border-radius:8px;background:var(--bg)}
+.files a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.files .size{font:400 .75rem var(--font-mono);color:var(--muted)}
+.files .x{border:0;background:none;padding:2px 6px;color:var(--muted);font-size:1rem;line-height:1}
+.files .x:hover{color:var(--bad)}
+.files li.up{color:var(--muted)}
+.panel{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.examples{display:flex;flex-wrap:wrap;gap:6px}
+.examples button{font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--bg)}
+.saved{font-size:.8rem;color:var(--muted);min-height:1.2em}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin:0;padding:0;list-style:none;font-size:.88rem}
+.features li::before{content:"✓";color:var(--ok);margin-right:8px;font-weight:600}
+.buildrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.prompt{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.prompt code{flex:1 1 280px;min-width:0;font:400 .85rem var(--font-mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;overflow-wrap:anywhere;user-select:all}
+.danger-zone{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.88rem;color:var(--muted)}
+.loading{color:var(--muted);font-size:.9rem}
+</style>
+
+<div class="wrap" id="app">
+  <p class="loading">Loading your subjects…</p>
+</div>
+
+<script>
+(function(){
+const app=document.getElementById("app");
+const KINDS=[
+  {k:"notes",n:"1",title:"Lecture notes",hint:"Slides or notes, one file per lecture or a combined PDF.",opt:""},
+  {k:"practice",n:"2",title:"Practice problems",hint:"Past papers, midterms, sample finals, problem sets.",opt:""},
+  {k:"solutions",n:"3",title:"Solutions",hint:"Keys or solution sets, if you have them. Claude writes its own where they're missing.",opt:"Optional"}
+];
+const EXAMPLES=[
+  "Also add the practice problems inside the lecture slides to the practice parts.",
+  "Final exam: about 60% from section __ onward, 40% before.",
+  "Exam date: ____. Format: __ questions, __ minutes, formula sheet allowed.",
+  "Skip chapter __, it isn't on the final."
+];
+const FEATURES=[
+  "Every practice question tagged to its lecture section",
+  "Each question retyped with its key, or a Claude-written solution clearly labelled unofficial",
+  "Mistakes in the official keys flagged in red",
+  "Practice plan: Must do, Similar (optional) and Skip, ordered by exam weighting",
+  "Condensed lecture-notes summary for every section",
+  "Ask Claude chat per section and per question, saved",
+  "Tick-off progress"
+];
+const MAX_BYTES=20*1024*1024;
+const ACCEPT=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,application/pdf,image/*,text/plain,text/markdown";
+
+let db=null, assets=null, subjects={}, loaded=false, loadErr="", canWrite=true;
+let uploading={};      // subjectId -> [{kind,name}]
+let pendingRender=false, renaming="", addOpen=false, confirmDelete=false, saveTimer=null, savedMsg="";
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+function mono(name){
+  const s=String(name||"?").trim();
+  const m=s.match(/^([A-Za-z]+)\s*(\d+)/);
+  if(m) return (m[1].slice(0,4)+" "+m[2]).toUpperCase().slice(0,8);
+  const w=s.split(/\s+/).filter(Boolean);
+  return (w.length>1?w[0][0]+w[1][0]:s.slice(0,2)).toUpperCase();
+}
+function hue(i){return "var(--t"+(Math.abs(i|0)%6)+")"}
+function fmtSize(b){if(!b)return "";if(b<1024*1024)return Math.max(1,Math.round(b/1024))+" KB";return (b/1048576).toFixed(1)+" MB"}
+function safeUrl(u){return typeof u==="string"&&(u.startsWith("https://")||u.startsWith("/_blob/"))?u:""}
+function files(s,kind){return (Array.isArray(s.files)?s.files:[]).filter(f=>f&&f.kind===kind)}
+function statusOf(s){
+  if(s.status==="ready"&&safeUrl(s.mapUrl)) return {cls:"ready",txt:"Study map ready"};
+  if(s.status==="building") return {cls:"wait",txt:"Claude is building"};
+  if(s.status==="requested") return {cls:"wait",txt:"Waiting for Claude"};
+  const ready=files(s,"notes").length&&files(s,"practice").length;
+  return {cls:"draft",txt:ready?"Ready to build":"Add files"};
+}
+function sorted(){return Object.values(subjects).sort((a,b)=>(a.created||0)-(b.created||0))}
+function routeId(){const h=location.hash.slice(1);return h.startsWith("subject-")?h.slice(8):""}
+function go(id){location.hash=id?"subject-"+id:"";}
+
+/* ---------- render ---------- */
+function render(){
+  const id=routeId();
+  if(id&&loaded&&subjects[id]) renderSubject(subjects[id]);
+  else renderHome();
+}
+
+function renderHome(){
+  confirmDelete=false;
+  document.title="Study Hub";
+  const list=sorted();
+  let tiles=list.map(s=>{
+    const st=statusOf(s);
+    const nf=(Array.isArray(s.files)?s.files.length:0);
+    const meta=s.external?"Study map":(nf?nf+" file"+(nf>1?"s":""):"No files yet");
+    const inner=`<span class="mono-mark" aria-hidden="true">${esc(s.name?mono(s.name):"NEW")}</span>
+      <span class="name">${esc(s.name||"Untitled subject")}</span>
+      <span class="meta">${esc(meta)}</span>
+      <span class="status ${st.cls}">${esc(st.txt)}</span>`;
+    if(s.external&&safeUrl(s.mapUrl)) return `<a class="tile" href="${esc(safeUrl(s.mapUrl))}" target="_blank" rel="noopener" style="--hue:${hue(s.hue)}">${inner}</a>`;
+    return `<button class="tile" data-open="${esc(s.id)}" style="--hue:${hue(s.hue)}">${inner}</button>`;
+  }).join("");
+  const addTile=canWrite&&db?`<button class="tile add" id="addTile" aria-expanded="${addOpen}"><span class="mono-mark" aria-hidden="true">+</span><span class="name">Add a subject</span><span class="meta">Upload notes and practice, then build</span></button>`:"";
+  app.innerHTML=`
+  <header class="home">
+    <span class="label">Study Hub</span>
+    <h1>Your subjects</h1>
+    <p class="lede">Each subject gets its own study map: every practice question tied to the lecture it comes from, keys checked, a prioritized practice plan, short notes per section and a Claude tutor beside each one.</p>
+  </header>
+  ${!loaded?`<p class="loading">Loading your subjects…</p>`:""}
+  ${loadErr?`<p class="notice bad">${esc(loadErr)}</p>`:""}
+  <div class="shelf">${tiles}${addTile}</div>
+  ${loaded&&!list.length&&!loadErr?`<p class="muted">No subjects yet. Add your first one to start uploading.</p>`:""}
+  <section class="panel" aria-labelledby="howh">
+    <h2 id="howh">How it works</h2>
+    <div class="steps">
+      <div class="who"><span class="label">You</span>
+        <ol>
+          <li><b>Add a subject.</b> Give it a name and its icon appears.</li>
+          <li><b>Upload your files.</b> Lecture notes, practice problems, and solutions if you have them.</li>
+          <li><b>Describe the exam.</b> Weighting, topics to skip, extra practice to include.</li>
+          <li><b>Press Build</b> and paste the one-line request into your Claude project chat.</li>
+        </ol></div>
+      <div class="who"><span class="label">Claude</span>
+        <ol start="5">
+          <li><b>Reads every file,</b> including scanned pages and handwritten notes.</li>
+          <li><b>Tags each question part</b> to the lecture section it tests, and finds sections with little or no practice.</li>
+          <li><b>Retypes each question with its key,</b> checks the key and flags mistakes in red.</li>
+          <li><b>Writes solutions</b> where no key exists, labelled unofficial.</li>
+          <li><b>Picks what to practise:</b> Must do, Similar (optional) and Skip, in order and weighted by your exam info.</li>
+          <li><b>Summarises the notes</b> for each section in a short, collapsible version.</li>
+          <li><b>Adds Ask Claude chats</b> to every section and question, saved, plus tick-off progress.</li>
+          <li><b>Publishes the map</b> and links it from the subject's tile.</li>
+        </ol></div>
+    </div>
+  </section>`;
+  app.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>go(b.dataset.open));
+  const at=document.getElementById("addTile");
+  if(at) at.onclick=createSubject;
+}
+let newId="";
+async function createSubject(){
+  const ref=db.collection("subjects").doc();
+  const doc={id:ref.id,name:"",title:"",hue:Object.keys(subjects).length%6,created:Date.now(),updated:Date.now(),status:"draft",files:[],requirements:""};
+  subjects[ref.id]=doc; newId=ref.id; go(ref.id); render();
+  const i=document.getElementById("subjName"); i&&i.focus();
+  try{await ref.set(doc)}catch(err){flash("Couldn't save the new subject. Check your connection and try again.")}
+}
+function cleanupEmpty(exceptId){
+  // a subject added but never named or filled is removed when you leave it
+  Object.values(subjects).forEach(s=>{
+    if(s.id===exceptId||s.external) return;
+    if(!String(s.name||"").trim()&&!(s.files||[]).length&&!String(s.requirements||"").trim()&&!(uploading[s.id]||[]).length){
+      delete subjects[s.id]; if(newId===s.id) newId="";
+      db&&db.doc("subjects/"+s.id).delete().catch(()=>{});
+    }
+  });
+}
+let nameTimer=null;
+function saveName(id){
+  nameTimer=null;
+  const s=subjects[id]; if(!s) return;
+  const n=document.getElementById("subjName"), t=document.getElementById("subjTitle");
+  if(!n) return;
+  const patch={name:n.value.trim(),title:t?t.value.trim():"",updated:Date.now()};
+  if(patch.name===s.name&&patch.title===(s.title||"")) return;
+  Object.assign(s,patch);
+  db.doc("subjects/"+id).update(patch).catch(()=>flash("Couldn't save the name. Check your connection."));
+}
+
+function renderSubject(s){
+  document.title=(s.name||"New subject")+" · Study Hub";
+  const st=statusOf(s);
+  const ups=uploading[s.id]||[];
+  const haveNotes=files(s,"notes").length, havePractice=files(s,"practice").length;
+  const prompt=`Build the study map for "${s.name}" from my Study Hub (subject ${s.id}).`;
+  let banner="";
+  if(st.cls==="ready") banner=`<div class="banner ready"><p><b>Your study map is ready.</b> ${s.builtAt?`Built ${esc(new Date(s.builtAt).toLocaleDateString(undefined,{month:"short",day:"numeric"}))}.`:""} Upload more files and press Rebuild if anything changes.</p><a class="btn primary" href="${esc(safeUrl(s.mapUrl))}" target="_blank" rel="noopener">Open study map</a></div>`;
+  else if(st.cls==="wait") banner=`<div class="banner wait"><p><b>${esc(st.txt)}.</b> ${s.status==="requested"?"If you haven't yet, paste the request below into your Claude project chat.":"Your map will show up here when it's done."}</p></div>`;
+  const trays=KINDS.map(K=>{
+    const list=files(s,K.k);
+    const pend=ups.filter(u=>u.kind===K.k);
+    return `<section class="tray" data-kind="${K.k}" aria-labelledby="t-${K.k}">
+      <div class="head"><span class="num">${K.n}</span><h3 id="t-${K.k}">${K.title}</h3><span class="opt">${K.opt}</span></div>
+      <p class="muted" style="font-size:.85rem">${K.hint}</p>
+      ${canWrite&&assets?`<div class="drop" data-drop="${K.k}">
+        <span>Drop files here</span>
+        <button type="button" data-pick="${K.k}">Choose files</button>
+        <input type="file" id="pick-${K.k}" data-input="${K.k}" accept="${ACCEPT}" multiple hidden>
+      </div>`:""}
+      <ul class="files">
+        ${list.map(f=>`<li><a href="${esc(safeUrl(f.url)||("/_blob/"+f.id))}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a><span class="size">${esc(fmtSize(f.size))}</span>${canWrite?`<button class="x" data-del="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">×</button>`:"<span></span>"}</li>`).join("")}
+        ${pend.map(u=>`<li class="up"><span>${esc(u.name)}</span><span class="size">uploading…</span><span></span></li>`).join("")}
+      </ul>
+      ${!list.length&&!pend.length?`<p class="muted" style="font-size:.82rem">No files yet.</p>`:""}
+    </section>`;
+  }).join("");
+  const missing=[!String(s.name||"").trim()&&"a course name",!haveNotes&&"lecture notes",!havePractice&&"practice problems"].filter(Boolean);
+  const editName=canWrite&&(s.id===newId||!s.name||renaming===s.id);
+  const nIn=document.getElementById("subjName"), tIn=document.getElementById("subjTitle");
+  const nameKeep=nIn?nIn.value:null, titleKeep=tIn?tIn.value:null;
+  const focusId=document.activeElement&&document.activeElement.id;
+  const reqVal=document.getElementById("req");
+  const keepReq=reqVal&&reqVal.dataset.sid===s.id&&document.activeElement===reqVal?reqVal.value:null;
+  app.innerHTML=`
+  <nav class="crumbs"><button class="link" id="home">← All subjects</button></nav>
+  <header class="subjhead" style="--hue:${hue(s.hue)}">
+    <span class="mono-mark" id="subjMark" aria-hidden="true">${esc(s.name?mono(s.name):"NEW")}</span>
+    ${editName?`<div class="titles"><span class="label">${s.id===newId?"New subject":"Rename subject"}</span><div class="nameedit">
+      <input type="text" id="subjName" maxlength="60" placeholder="Course name or code, e.g. STAT 333" value="${esc(nameKeep!=null?nameKeep:s.name)}" aria-label="Course name or code">
+      <input type="text" id="subjTitle" maxlength="100" placeholder="Full title (optional)" value="${esc(titleKeep!=null?titleKeep:(s.title||""))}" aria-label="Full title">
+    </div>${s.id!==newId?`<button class="link" id="doneName" type="button" style="align-self:flex-start">Done</button>`:""}</div>`
+    :`<div class="titles"><h1>${esc(s.name)}</h1>${s.title?`<p class="muted">${esc(s.title)}</p>`:""}${canWrite&&!s.external?`<button class="link" id="rename" type="button" style="align-self:flex-start;font-size:.85rem">Rename</button>`:""}</div>`}
+    <span class="status ${st.cls}">${esc(st.txt)}</span>
+  </header>
+  ${banner}
+  <div id="flash"></div>
+  ${!assets&&canWrite?`<p class="notice warn">Uploading isn't available in this view. Open the hub on claude.ai while signed in to add files.</p>`:""}
+  <div class="trays">${trays}</div>
+  <section class="panel" aria-labelledby="reqh">
+    <h2 id="reqh">Requirements and exam info</h2>
+    <p class="muted" style="font-size:.9rem">Anything Claude should know: what the exam covers and how it's weighted, extra sources of practice, chapters to skip.</p>
+    <div class="examples" aria-label="Examples to add">${EXAMPLES.map((e,i)=>`<button type="button" data-ex="${i}">+ ${esc(e.replace(/_+/g,"…"))}</button>`).join("")}</div>
+    <textarea id="req" data-sid="${esc(s.id)}" ${canWrite?"":"readonly"} placeholder="e.g. Also add the practice problems inside the lecture slides to the practice parts. Final is 60% after chapter 4, 40% before.">${esc(keepReq!=null?keepReq:(s.requirements||""))}</textarea>
+    <span class="saved" id="saved">${esc(savedMsg)}</span>
+  </section>
+  <section class="panel" aria-labelledby="buildh">
+    <h2 id="buildh">${st.cls==="ready"?"Rebuild the study map":"Build the study map"}</h2>
+    <p class="muted" style="font-size:.9rem">Your study map will include:</p>
+    <ul class="features">${FEATURES.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
+    ${missing.length?`<p class="notice warn">Add ${missing.length>2?missing.slice(0,-1).join(", ")+" and "+missing.slice(-1):missing.join(" and ")} to build.</p>`:""}
+    <div class="buildrow">
+      ${canWrite&&s.status!=="requested"&&s.status!=="building"?`<button class="primary" id="build" ${missing.length||ups.length?"disabled":""}>${st.cls==="ready"?"Rebuild":"Build"} my study map</button>`:""}
+      ${s.status==="requested"&&canWrite?`<button id="unrequest">Cancel request</button>`:""}
+    </div>
+    ${s.status==="requested"||s.status==="building"?`
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <span class="label">Paste this into your Claude project chat</span>
+      <div class="prompt"><code id="promptText">${esc(prompt)}</code><button id="copy" type="button">Copy</button></div>
+      <p class="muted" style="font-size:.85rem">Claude reads your uploads straight from this hub, so there's nothing else to send. A full build takes a while for a whole course; the map shows up on this page and on the subject's tile when it's done.</p>
+    </div>`:""}
+  </section>
+  ${canWrite?`<section class="danger-zone">${confirmDelete?`<span>Delete ${esc(s.name)} and all its uploaded files?</span><button class="danger" id="delYes">Delete subject</button><button id="delNo">Keep it</button>`:`<button class="link" id="delSubject" style="color:var(--muted)">Delete this subject</button>`}</section>`:""}`;
+  wireSubject(s);
+  if(focusId==="subjName"||focusId==="subjTitle"){const el=document.getElementById(focusId);if(el){el.focus();const L=el.value.length;try{el.setSelectionRange(L,L)}catch(e){}}}
+}
+
+function flash(msg){const f=document.getElementById("flash");if(f){f.innerHTML=`<p class="notice bad">${esc(msg)}</p>`;}}
+
+function wireSubject(s){
+  document.getElementById("home").onclick=()=>go("");
+  const nm=document.getElementById("subjName"), tt=document.getElementById("subjTitle");
+  [nm,tt].forEach(el=>{if(!el)return;
+    el.oninput=()=>{if(el===nm){const m=document.getElementById("subjMark");if(m)m.textContent=nm.value.trim()?mono(nm.value):"NEW";const h=app.querySelector("#build");}clearTimeout(nameTimer);nameTimer=setTimeout(()=>saveName(s.id),700)};
+    el.onblur=()=>{if(nameTimer){clearTimeout(nameTimer);saveName(s.id)}};
+    el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(nameTimer);saveName(s.id);if(s.name){renaming="";if(newId===s.id)newId="";render();}}};
+  });
+  const rn=document.getElementById("rename"); if(rn) rn.onclick=()=>{renaming=s.id;render();const i=document.getElementById("subjName");i&&i.focus()};
+  const dn2=document.getElementById("doneName"); if(dn2) dn2.onclick=()=>{clearTimeout(nameTimer);saveName(s.id);renaming="";render()};
+  app.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>document.getElementById("pick-"+b.dataset.pick).click());
+  app.querySelectorAll("[data-input]").forEach(inp=>inp.onchange=()=>{uploadFiles(s.id,inp.dataset.input,inp.files);inp.value=""});
+  app.querySelectorAll("[data-drop]").forEach(z=>{
+    z.addEventListener("dragover",e=>{e.preventDefault();z.classList.add("over")});
+    z.addEventListener("dragleave",()=>z.classList.remove("over"));
+    z.addEventListener("drop",e=>{e.preventDefault();z.classList.remove("over");if(e.dataTransfer&&e.dataTransfer.files.length)uploadFiles(s.id,z.dataset.drop,e.dataTransfer.files)});
+  });
+  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>removeFile(s.id,b.dataset.del));
+  const req=document.getElementById("req");
+  if(req&&canWrite){
+    req.oninput=()=>{savedMsg="Saving…";const sv=document.getElementById("saved");if(sv)sv.textContent=savedMsg;clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveReq(s.id,req.value),900)};
+    req.onblur=()=>{if(saveTimer){clearTimeout(saveTimer);saveTimer=null;saveReq(s.id,req.value)}if(pendingRender){pendingRender=false;setTimeout(()=>{if(document.activeElement!==document.getElementById("req"))render()},0)}};
+  }
+  app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{
+    if(!req||!canWrite) return;
+    const t=EXAMPLES[+b.dataset.ex];
+    const start=req.value.trim()?req.value.replace(/\s*$/,"").length+1:0;
+    req.value=(start?req.value.replace(/\s*$/,"")+"\n":"")+t;
+    req.focus();
+    const m=/_+/.exec(req.value.slice(start));
+    if(m) req.setSelectionRange(start+m.index,start+m.index+m[0].length);
+    req.oninput();
+  });
+  const build=document.getElementById("build");
+  if(build) build.onclick=async()=>{
+    const req2=document.getElementById("req");
+    const patch={status:"requested",requestedAt:Date.now(),updated:Date.now()};
+    if(req2) patch.requirements=req2.value;
+    Object.assign(s,patch); render();
+    try{await db.doc("subjects/"+s.id).update(patch)}catch(e){flash("Couldn't send the build request. Try again in a moment.")}
+  };
+  const un=document.getElementById("unrequest");
+  if(un) un.onclick=async()=>{
+    const patch={status:s.mapUrl?"ready":"draft",updated:Date.now()};
+    Object.assign(s,patch); render();
+    try{await db.doc("subjects/"+s.id).update(patch)}catch(e){flash("Couldn't update the subject. Try again.")}
+  };
+  const cp=document.getElementById("copy");
+  if(cp) cp.onclick=()=>{
+    const t=document.getElementById("promptText").textContent;
+    const done=()=>{cp.textContent="Copied";setTimeout(()=>{cp.textContent="Copy"},1600)};
+    try{navigator.clipboard.writeText(t).then(done,()=>selectPrompt())}catch(e){selectPrompt()}
+  };
+  const ds=document.getElementById("delSubject"); if(ds) ds.onclick=()=>{confirmDelete=true;render()};
+  const dn=document.getElementById("delNo"); if(dn) dn.onclick=()=>{confirmDelete=false;render()};
+  const dy=document.getElementById("delYes"); if(dy) dy.onclick=()=>deleteSubject(s.id);
+}
+function selectPrompt(){const el=document.getElementById("promptText");if(!el)return;const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}
+
+/* ---------- writes ---------- */
+async function saveReq(id,val){
+  saveTimer=null;
+  const s=subjects[id]; if(!s) return;
+  if((s.requirements||"")===val){savedMsg="Saved";paintSaved();return}
+  s.requirements=val;
+  try{await db.doc("subjects/"+id).update({requirements:val,updated:Date.now()});savedMsg="Saved"}
+  catch(e){savedMsg="Not saved. Check your connection; your text is still here."}
+  paintSaved();
+}
+function paintSaved(){const sv=document.getElementById("saved");if(sv)sv.textContent=savedMsg}
+
+let writeChain=Promise.resolve();
+function writeFiles(id){
+  // one write at a time per doc
+  writeChain=writeChain.then(async()=>{
+    const s=subjects[id]; if(!s) return;
+    try{await db.doc("subjects/"+id).update({files:s.files,updated:Date.now()})}
+    catch(e){flash("Couldn't save the file list. Refresh and check which files are listed.")}
+  });
+  return writeChain;
+}
+async function uploadFiles(id,kind,fileList){
+  const s=subjects[id]; if(!s||!assets) return;
+  const arr=Array.from(fileList||[]);
+  const problems=[];
+  uploading[id]=uploading[id]||[];
+  for(const f of arr){
+    if(f.size>MAX_BYTES){problems.push(`${f.name} is over 20 MB. Split or compress the PDF and upload the parts.`);continue}
+    if(/\.(pptx?|docx?|key|pages|xlsx?)$/i.test(f.name)){problems.push(`${f.name}: export it as a PDF first, then upload the PDF.`);continue}
+    uploading[id].push({kind,name:f.name});
+  }
+  render();
+  for(const f of arr){
+    const u=uploading[id].find(x=>x.name===f.name&&x.kind===kind); if(!u) continue;
+    try{
+      const type=f.type||(/\.md$/i.test(f.name)?"text/markdown":/\.txt$/i.test(f.name)?"text/plain":/\.pdf$/i.test(f.name)?"application/pdf":"");
+      const res=await assets.upload(f,type?{type}:undefined);
+      s.files=(Array.isArray(s.files)?s.files:[]).concat([{id:res.id,url:res.url,name:f.name,kind,size:res.sizeBytes||f.size,type:res.contentType||type,added:Date.now()}]);
+      writeFiles(id);
+    }catch(e){
+      const c=e&&e.code;
+      problems.push(c==="unsupported_type"?`${f.name}: this file type can't be stored. Use PDF, an image, or plain text.`:
+        c==="too_large"?`${f.name} is over 20 MB. Split or compress it.`:
+        c==="quota_or_state"?`${f.name}: the hub's storage is full. Remove files you no longer need.`:
+        c==="rate_limited"?`${f.name}: too many uploads at once. Wait a minute and try again.`:
+        `${f.name} didn't upload. Try again.`);
+    }
+    uploading[id]=uploading[id].filter(x=>x!==u);
+    render();
+  }
+  if(!uploading[id].length) delete uploading[id];
+  render();
+  if(problems.length) flash(problems.join(" "));
+}
+async function removeFile(id,assetId){
+  const s=subjects[id]; if(!s) return;
+  s.files=(s.files||[]).filter(f=>f.id!==assetId);
+  render();
+  await writeFiles(id);
+  try{await assets.delete(assetId)}catch(e){/* file list already updated; leftover asset is harmless */}
+}
+async function deleteSubject(id){
+  const s=subjects[id]; if(!s) return;
+  const ids=(s.files||[]).map(f=>f.id);
+  delete subjects[id]; confirmDelete=false; go("");
+  try{await db.doc("subjects/"+id).delete()}catch(e){}
+  for(const a of ids){try{await assets.delete(a)}catch(e){}}
+}
+
+/* ---------- boot ---------- */
+window.addEventListener("hashchange",()=>{confirmDelete=false;const id=routeId();if(newId&&newId!==id){if(subjects[newId]&&subjects[newId].name)newId=""}renaming="";if(db)cleanupEmpty(id);render();window.scrollTo(0,0)});
+render();
+(async()=>{
+  if(!window.claude||typeof window.claude.use!=="function"){loaded=true;loadErr="Open this page on claude.ai to see your subjects.";canWrite=false;render();return}
+  try{
+    [db,assets]=await Promise.all([claude.use("db"),claude.use("assets")]);
+  }catch(e){db=null}
+  try{const user=await claude.use("user");if(user){const ok=await user.canEdit();canWrite=ok!==false}}catch(e){}
+  if(!db){loaded=true;loadErr="Sign in to claude.ai to see and add subjects.";canWrite=false;render();return}
+  const timer=setTimeout(()=>{if(!loaded){loaded=true;loadErr="Your subjects are taking a while to load. They'll appear here once they arrive.";render()}},10000);
+  db.collection("subjects").onSnapshot(snap=>{
+    clearTimeout(timer);
+    const next={};
+    snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v.name==="string"&&(v.name||d.id===newId||(v.files||[]).length||v.requirements))next[d.id]=Object.assign({},v,{id:d.id})});
+    // keep local file lists while uploads are in flight
+    Object.keys(uploading).forEach(k=>{if(next[k]&&subjects[k])next[k].files=subjects[k].files});
+    subjects=next; loaded=true; loadErr="";
+    const a=document.activeElement;
+    if(a&&(a.id==="req")){pendingRender=true;return} // don't clobber typing; re-render on blur
+    render();
+  },err=>{clearTimeout(timer);loaded=true;loadErr="Couldn't load your subjects. Refresh to try again.";render()});
+})();
+})();
+</script>
